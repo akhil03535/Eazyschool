@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EazySchool AI Assistant</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- EazySchool CSS -->
+    <link rel="stylesheet" th:href="@{/assets/css/style-starter.css}">
+
+    <style>
+        :root {
+            --primary: #16A7E8;
+            --primary-light: #e8f4fd;
+            --primary-hover: #1289c2;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Ubuntu', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ---------- Main Layout ---------- */
+        .ai-page-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding-top: 70px; /* navbar height */
+        }
+
+        .chat-main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 20px;
+            min-height: 0;
+        }
+
+        /* ---------- Chat Header ---------- */
+        .chat-header-minimal {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 20px 0 14px 0;
+            flex-shrink: 0;
+        }
+
+        .chat-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .chat-header-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        /* ---------- Messages Area ---------- */
+        .chat-messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 4px 20px 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scroll-behavior: smooth;
+            min-height: 0;
+        }
+
+        .chat-messages-area::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .chat-messages-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages-area::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* ---------- Welcome Card ---------- */
+        .welcome-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px 28px 24px 28px;
+            margin-bottom: 6px;
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+
+        .welcome-emoji {
+            font-size: 44px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .welcome-subtitle {
+            font-size: 15px;
+            color: var(--text-light);
+            line-height: 1.6;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Suggestion Chips ---------- */
+        .suggestions-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            justify-content: center;
+        }
+
+        .suggestion-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            cursor: pointer;
+            transition: all var(--transition);
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .suggestion-chip:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .suggestion-chip .chip-icon {
+            font-size: 17px;
+        }
+
+        /* ---------- Chat Bubbles ---------- */
+        .message-row {
+            display: flex;
+            width: 100%;
+            animation: fadeSlideIn 0.3s ease-out;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message-row.ai {
+            justify-content: flex-start;
+        }
+
+        .bubble {
+            max-width: 78%;
+            padding: 13px 18px;
+            border-radius: var(--radius-xl);
+            font-size: 15px;
+            line-height: 1.6;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .bubble.user-bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 2px 12px rgba(22, 167, 232, 0.25);
+        }
+
+        .bubble.ai-bubble {
+            background: var(--white);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 6px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* ---------- Typing Indicator ---------- */
+        .typing-row {
+            display: flex;
+            justify-content: flex-start;
+            animation: fadeSlideIn 0.25s ease-out;
+        }
+
+        .typing-bubble {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            border-bottom-left-radius: 6px;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ---------- Input Area ---------- */
+        .chat-input-container {
+            flex-shrink: 0;
+            padding: 16px 4px 24px 4px;
+            background: transparent;
+        }
+
+        .input-group-custom {
+            display: flex;
+            align-items: center;
+            background: var(--white);
+            border: 1.5px solid var(--border);
+            border-radius: 50px;
+            padding: 5px 6px 5px 20px;
+            box-shadow: var(--shadow-md);
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .input-group-custom:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(22, 167, 232, 0.1);
+        }
+
+        .chat-input-field {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            font-family: 'Ubuntu', sans-serif;
+            color: var(--text);
+            background: transparent;
+            padding: 12px 0;
+            resize: none;
+            min-width: 0;
+        }
+
+        .chat-input-field::placeholder {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .send-button {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+        }
+
+        .send-button:hover {
+            background: var(--primary-hover);
+            transform: scale(1.04);
+            box-shadow: 0 4px 14px rgba(22, 167, 232, 0.35);
+        }
+
+        .send-button:active {
+            transform: scale(0.96);
+        }
+
+        .send-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 992px) {
+            .chat-main-container {
+                max-width: 100%;
+                padding: 0 14px;
+            }
+
+            .bubble {
+                max-width: 88%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .ai-page-wrapper {
+                padding-top: 64px;
+            }
+
+            .chat-header-minimal {
+                padding: 14px 0 10px 0;
+            }
+
+            .chat-header-title {
+                font-size: 18px;
+            }
+
+            .chat-header-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 20px;
+                border-radius: 10px;
+            }
+
+            .welcome-card {
+                padding: 22px 18px 20px 18px;
+            }
+
+            .welcome-title {
+                font-size: 19px;
+            }
+
+            .welcome-subtitle {
+                font-size: 14px;
+            }
+
+            .suggestions-wrapper {
+                gap: 8px;
+                margin-top: 14px;
+            }
+
+            .suggestion-chip {
+                padding: 8px 14px;
+                font-size: 13px;
+                gap: 6px;
+            }
+
+            .suggestion-chip .chip-icon {
+                font-size: 15px;
+            }
+
+            .bubble {
+                max-width: 92%;
+                font-size: 14px;
+                padding: 11px 15px;
+            }
+
+            .chat-input-container {
+                padding: 10px 4px 18px 4px;
+            }
+
+            .input-group-custom {
+                padding: 4px 5px 4px 16px;
+            }
+
+            .send-button {
+                width: 40px;
+                height: 40px;
+            }
+
+            .chat-messages-area {
+                gap: 6px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ai-page-wrapper {
+                padding-top: 60px;
+            }
+
+            .chat-main-container {
+                padding: 0 8px;
+            }
+
+            .suggestions-wrapper {
+                gap: 6px;
+            }
+
+            .suggestion-chip {
+                padding: 7px 12px;
+                font-size: 12px;
+                border-radius: 40px;
+            }
+
+            .bubble {
+                max-width: 95%;
+                font-size: 13.5px;
+                padding: 10px 14px;
+            }
+
+            .welcome-title {
+                font-size: 17px;
+            }
+
+            .chat-header-minimal {
+                padding: 10px 0 8px 0;
+            }
+
+            .chat-header-title {
+                font-size: 16px;
+            }
+
+            .send-button {
+                width: 38px;
+                height: 38px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Existing Navbar -->
+<div th:replace="~{header :: header}"></div>
+
+<!-- AI Page Wrapper -->
+<div class="ai-page-wrapper">
+
+    <div class="chat-main-container">
+
+        <!-- Minimal Header -->
+        <div class="chat-header-minimal">
+            <div class="chat-header-icon">🤖</div>
+            <span class="chat-header-title">EazySchool AI Assistant</span>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="chat-messages-area" id="chatMessagesArea">
+
+            <!-- Welcome Card -->
+            <div class="welcome-card" id="welcomeCard">
+                <div class="welcome-emoji">👋</div>
+                <div class="welcome-title">Welcome to EazySchool AI Assistant</div>
+                <div class="welcome-subtitle">
+                    I can help you learn more about our courses, programs, and answer any questions you may have.
+                </div>
+
+                <!-- Course Suggestion Chips -->
+                <div class="suggestions-wrapper">
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Educational Programs')">
+                        <span class="chip-icon">📘</span> Educational Programs
+                    </button>
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Best Meditation Classes')">
+                        <span class="chip-icon">🧘</span> Meditation Classes
+                    </button>
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Games Program in a Week')">
+                        <span class="chip-icon">🎮</span> Games Program
+                    </button>
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Development Programs')">
+                        <span class="chip-icon">🚀</span> Development Programs
+                    </button>
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Best Music Classes')">
+                        <span class="chip-icon">🎵</span> Music Classes
+                    </button>
+                    <button class="suggestion-chip" onclick="fillMessage('Tell me about Painting Programs')">
+                        <span class="chip-icon">🎨</span> Painting Programs
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-container">
+            <div class="input-group-custom">
+                <input
+                    type="text"
+                    id="messageInput"
+                    class="chat-input-field"
+                    placeholder="Ask anything about our courses..."
+                    autocomplete="off"
+                >
+                <button class="send-button" onclick="sendMessage()" aria-label="Send message" id="sendButton">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    (function() {
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const chatMessagesArea = document.getElementById('chatMessagesArea');
+        const welcomeCard = document.getElementById('welcomeCard');
+        let isWaitingForResponse = false;
+
+        // Expose fillMessage globally
+        window.fillMessage = function(text) {
+            if (messageInput) {
+                messageInput.value = text;
+                messageInput.focus();
+            }
+        };
+
+        // Expose sendMessage globally
+        window.sendMessage = async function() {
+            if (isWaitingForResponse) return;
+
+            const msg = messageInput.value.trim();
+            if (msg === '') {
+                messageInput.focus();
+                return;
+            }
+
+            // Remove welcome card on first message
+            if (welcomeCard && welcomeCard.parentNode) {
+                welcomeCard.remove();
+            }
+
+            // Append user message
+            appendMessage('user', msg);
+            messageInput.value = '';
+            messageInput.focus();
+
+            // Show typing indicator
+            const typingRow = createTypingIndicator();
+            chatMessagesArea.appendChild(typingRow);
+            scrollToBottom();
+
+            isWaitingForResponse = true;
+            sendButton.disabled = true;
+            messageInput.disabled = true;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain'
+                    },
+                    body: msg
+                });
+
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+
+                const text = await response.text();
+
+                // Remove typing indicator
+                if (typingRow && typingRow.parentNode) {
+                    typingRow.remove();
+                }
+
+                // Append AI message
+                appendMessage('ai', text);
+                scrollToBottom();
+
+            } catch (error) {
+                // Remove typing indicator
+                if (typingRow && typingRow.parentNode) {
+                    typingRow.remove();
+                }
+
+                // Show error message
+                appendMessage('ai', '⚠️ Unable to connect to the AI service. Please try again later.');
+                scrollToBottom();
+
+                console.error('Chat API error:', error);
+            } finally {
+                isWaitingForResponse = false;
+                sendButton.disabled = false;
+                messageInput.disabled = false;
+                messageInput.focus();
+            }
+        };
+
+        function appendMessage(role, text) {
+            const row = document.createElement('div');
+            row.className = 'message-row ' + (role === 'user' ? 'user' : 'ai');
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble ' + (role === 'user' ? 'user-bubble' : 'ai-bubble');
+            bubble.textContent = text;
+
+            row.appendChild(bubble);
+            chatMessagesArea.appendChild(row);
+        }
+
+        function createTypingIndicator() {
+            const row = document.createElement('div');
+            row.className = 'typing-row';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'typing-bubble';
+
+            for (let i = 0; i < 3; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'typing-dot';
+                bubble.appendChild(dot);
+            }
+
+            row.appendChild(bubble);
+            return row;
+        }
+
+        function scrollToBottom() {
+            chatMessagesArea.scrollTop = chatMessagesArea.scrollHeight;
+        }
+
+        // Enter key support
+        messageInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Initial focus
+        messageInput.focus();
+
+        // Ensure correct z-index behavior with existing navbar
+        // Navbar is expected to have higher z-index naturally
+        // The page wrapper padding-top handles spacing
+    })();
+</script>
+
+</body>
+</html>
